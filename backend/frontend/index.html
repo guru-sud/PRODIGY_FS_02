@@ -1,0 +1,393 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Employee Management System</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Segoe UI',sans-serif;background:#f4f6fb;min-height:100vh;color:#1a1a2e}
+input,select{width:100%;padding:9px 13px;border:1px solid #dde1f0;border-radius:8px;background:#fff;color:#1a1a2e;font-size:14px;outline:none;transition:border 0.2s}
+input:focus,select:focus{border-color:#534AB7;box-shadow:0 0 0 3px rgba(83,74,183,0.1)}
+.btn{padding:9px 18px;border-radius:8px;border:1px solid #dde1f0;background:#fff;color:#1a1a2e;font-size:14px;cursor:pointer;transition:all 0.15s}
+.btn:hover{background:#f0f0f8}
+.btn-primary{background:#534AB7;color:#fff;border-color:#534AB7}
+.btn-primary:hover{background:#3C3489;border-color:#3C3489}
+.btn-danger{background:#fff0f0;color:#c0392b;border-color:#f5c6c6}
+.btn-danger:hover{background:#ffe0e0}
+.btn-sm{padding:5px 12px;font-size:13px}
+.card{background:#fff;border:1px solid #eaecf5;border-radius:12px;padding:1.25rem}
+.label{font-size:13px;color:#666;margin-bottom:4px;display:block}
+.err{font-size:13px;color:#c0392b;margin-top:6px}
+.badge{display:inline-block;padding:2px 10px;border-radius:6px;font-size:12px;font-weight:500}
+.badge-purple{background:#EEEDFE;color:#534AB7}
+.badge-teal{background:#E1F5EE;color:#0F6E56}
+.badge-amber{background:#FAEEDA;color:#854F0B}
+.badge-gray{background:#f0f0f4;color:#555}
+.toast{position:fixed;top:18px;right:18px;padding:11px 20px;border-radius:9px;font-size:14px;font-weight:500;z-index:9999;opacity:0;transition:opacity 0.25s;pointer-events:none;box-shadow:0 4px 16px rgba(0,0,0,0.12)}
+.toast.show{opacity:1}
+.toast-success{background:#eaf3de;color:#2d6a0f;border:1px solid #c0dd97}
+.toast-error{background:#fdecec;color:#a32d2d;border:1px solid #f7c1c1}
+.modal-bg{display:none;position:fixed;inset:0;background:rgba(0,0,0,0.35);z-index:100;align-items:center;justify-content:center}
+.modal-bg.open{display:flex}
+.modal{background:#fff;border-radius:14px;padding:1.6rem;width:450px;max-width:95vw;box-shadow:0 8px 40px rgba(0,0,0,0.15)}
+table{width:100%;border-collapse:collapse}
+th{text-align:left;font-size:12px;font-weight:600;color:#888;padding:10px 14px;border-bottom:1px solid #eaecf5;background:#fafafa}
+td{padding:11px 14px;font-size:14px;border-bottom:1px solid #f0f2fa;color:#1a1a2e}
+tr:last-child td{border-bottom:none}
+tr:hover td{background:#f8f8fd}
+.avatar{width:34px;height:34px;border-radius:50%;background:#EEEDFE;display:inline-flex;align-items:center;justify-content:center;font-size:12px;font-weight:600;color:#534AB7;flex-shrink:0}
+nav{background:#fff;border-bottom:1px solid #eaecf5;padding:0 1.5rem;display:flex;align-items:center;justify-content:space-between;height:54px;position:sticky;top:0;z-index:50}
+.sidebar{width:210px;background:#fff;border-right:1px solid #eaecf5;min-height:calc(100vh - 54px);padding:1rem 0.75rem;flex-shrink:0}
+.nav-item{display:flex;align-items:center;gap:9px;padding:8px 11px;border-radius:8px;font-size:14px;color:#666;cursor:pointer;margin-bottom:3px;transition:all 0.15s}
+.nav-item:hover,.nav-item.active{background:#EEEDFE;color:#534AB7;font-weight:500}
+.stat{background:#f8f8fd;border-radius:9px;padding:1rem;text-align:center;border:1px solid #eaecf5}
+.stat-num{font-size:26px;font-weight:600;color:#534AB7}
+.stat-label{font-size:12px;color:#888;margin-top:2px}
+.empty{padding:3rem;text-align:center;color:#aaa}
+.empty-icon{font-size:42px;margin-bottom:10px}
+</style>
+</head>
+<body>
+
+<div id="app"></div>
+<div id="toast" class="toast"></div>
+
+<div id="editModal" class="modal-bg">
+  <div class="modal">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:1.2rem">
+      <h2 style="font-size:17px;font-weight:600" id="modalTitle">Add Employee</h2>
+      <button class="btn btn-sm" onclick="closeModal()" style="padding:4px 10px;font-size:18px;border:none;background:none;color:#888;cursor:pointer">✕</button>
+    </div>
+    <div style="display:grid;gap:13px">
+      <div><label class="label">Full Name *</label><input id="mName" placeholder="e.g. Ravi Kumar"></div>
+      <div><label class="label">Position</label>
+        <select id="mPosition">
+          <option value="">Select position</option>
+          <option>Engineer</option><option>Designer</option><option>Manager</option>
+          <option>Analyst</option><option>HR</option><option>Marketing</option><option>Sales</option>
+        </select>
+      </div>
+      <div><label class="label">Department</label><input id="mDept" placeholder="e.g. Engineering"></div>
+      <div><label class="label">Email</label><input id="mEmail" type="email" placeholder="email@company.com"></div>
+      <div><label class="label">Salary (₹)</label><input id="mSalary" type="number" placeholder="e.g. 500000"></div>
+    </div>
+    <div style="display:flex;gap:9px;margin-top:1.4rem;justify-content:flex-end">
+      <button class="btn" onclick="closeModal()">Cancel</button>
+      <button class="btn btn-primary" onclick="saveEmployee()" id="saveBtn">Save</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const API = 'http://localhost:5000/api';
+let token = localStorage.getItem('emp_token') || '';
+let currentUser = localStorage.getItem('emp_user') || '';
+let employees = [];
+let editingId = null;
+let searchQ = '';
+let filterPos = '';
+let page = 1;
+const PER_PAGE = 7;
+
+function showToast(msg, type='success'){
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.className = 'toast show toast-'+type;
+  setTimeout(()=>t.classList.remove('show'), 3000);
+}
+
+async function api(method, path, body){
+  const opts = {method, headers:{'Content-Type':'application/json'}};
+  if(token) opts.headers['Authorization'] = token;
+  if(body) opts.body = JSON.stringify(body);
+  try{
+    const r = await fetch(API+path, opts);
+    const d = await r.json();
+    if(!r.ok) throw new Error(d.message || d.error || 'Request failed');
+    return d;
+  } catch(e){
+    if(e.message.includes('Failed to fetch'))
+      throw new Error('Cannot reach server — make sure backend is running on port 5000');
+    throw e;
+  }
+}
+
+function initials(name){ return (name||'?').split(' ').map(w=>w[0]||'').join('').toUpperCase().slice(0,2)||'?'; }
+
+function positionBadge(pos){
+  const map={Engineer:'badge-purple',Designer:'badge-teal',Manager:'badge-amber'};
+  return `<span class="badge ${map[pos]||'badge-gray'}">${pos||'—'}</span>`;
+}
+
+function render(html){ document.getElementById('app').innerHTML = html; }
+
+/* ─── LOGIN / REGISTER ─── */
+function renderLogin(){
+  render(`
+    <div style="min-height:100vh;display:flex;align-items:center;justify-content:center;background:linear-gradient(135deg,#f4f6fb 0%,#eeedfe44 100%)">
+      <div style="width:390px">
+        <div style="text-align:center;margin-bottom:2rem">
+          <div style="width:52px;height:52px;background:#534AB7;border-radius:14px;display:inline-flex;align-items:center;justify-content:center;margin-bottom:14px;font-size:26px">👥</div>
+          <h1 style="font-size:23px;font-weight:700">Employee Portal</h1>
+          <p style="font-size:14px;color:#888;margin-top:5px">Sign in to manage your team</p>
+        </div>
+        <div class="card" style="padding:1.6rem;box-shadow:0 4px 24px rgba(83,74,183,0.08)">
+          <div style="display:flex;background:#f4f4fb;border-radius:9px;padding:3px;margin-bottom:1.2rem">
+            <button id="tabLogin" onclick="switchTab('login')" style="flex:1;padding:7px;border-radius:7px;border:none;cursor:pointer;font-size:13px;font-weight:600;background:#534AB7;color:#fff;transition:all 0.2s">Sign In</button>
+            <button id="tabReg" onclick="switchTab('register')" style="flex:1;padding:7px;border-radius:7px;border:none;cursor:pointer;font-size:13px;color:#888;background:transparent;transition:all 0.2s">Register</button>
+          </div>
+          <div id="nameField" style="display:none;margin-bottom:13px"><label class="label">Full Name</label><input id="authName" placeholder="Your full name"></div>
+          <div style="margin-bottom:13px"><label class="label">Email</label><input id="authEmail" type="email" placeholder="you@company.com"></div>
+          <div style="margin-bottom:6px"><label class="label">Password</label><input id="authPass" type="password" placeholder="••••••••" onkeydown="if(event.key==='Enter')doAuth()"></div>
+          <div id="authErr" class="err" style="display:none"></div>
+          <button class="btn btn-primary" onclick="doAuth()" style="width:100%;margin-top:14px;padding:10px;font-size:15px;font-weight:500" id="authBtn">Sign In</button>
+        </div>
+        <p style="text-align:center;font-size:13px;color:#aaa;margin-top:1rem">
+          Backend must be running on <code style="background:#eee;padding:1px 6px;border-radius:4px">localhost:5000</code>
+        </p>
+      </div>
+    </div>
+  `);
+}
+
+let authMode = 'login';
+function switchTab(mode){
+  authMode = mode;
+  const isReg = mode==='register';
+  document.getElementById('nameField').style.display = isReg ? 'block' : 'none';
+  document.getElementById('authBtn').textContent = isReg ? 'Create Account' : 'Sign In';
+  const active = 'flex:1;padding:7px;border-radius:7px;border:none;cursor:pointer;font-size:13px;font-weight:600;background:#534AB7;color:#fff;transition:all 0.2s';
+  const inactive = 'flex:1;padding:7px;border-radius:7px;border:none;cursor:pointer;font-size:13px;color:#888;background:transparent;transition:all 0.2s';
+  document.getElementById('tabLogin').style.cssText = !isReg ? active : inactive;
+  document.getElementById('tabReg').style.cssText = isReg ? active : inactive;
+  document.getElementById('authErr').style.display='none';
+}
+
+async function doAuth(){
+  const email = document.getElementById('authEmail').value.trim();
+  const pass = document.getElementById('authPass').value;
+  const errEl = document.getElementById('authErr');
+  errEl.style.display='none';
+  if(!email||!pass){errEl.textContent='Please fill all fields';errEl.style.display='block';return;}
+  const btn = document.getElementById('authBtn');
+  btn.textContent='Please wait…';btn.disabled=true;
+  try{
+    if(authMode==='register'){
+      const name = document.getElementById('authName').value.trim();
+      if(!name){errEl.textContent='Name is required';errEl.style.display='block';btn.textContent='Create Account';btn.disabled=false;return;}
+      await api('POST','/auth/register',{name,email,password:pass});
+      showToast('Account created! Please sign in.');
+      switchTab('login');
+      btn.textContent='Sign In';
+    } else {
+      const data = await api('POST','/auth/login',{email,password:pass});
+      token = data.token;
+      currentUser = data.user?.name || data.name || email;
+      localStorage.setItem('emp_token', token);
+      localStorage.setItem('emp_user', currentUser);
+      await loadDashboard();
+    }
+  } catch(e){
+    errEl.textContent = e.message;
+    errEl.style.display='block';
+    btn.textContent = authMode==='register'?'Create Account':'Sign In';
+  }
+  btn.disabled=false;
+}
+
+/* ─── DASHBOARD ─── */
+async function loadDashboard(){
+  try{
+    let res = await api('GET','/employees');
+    employees = res.employees || res.data || (Array.isArray(res)?res:[]);
+    renderDashboard();
+  } catch(e){
+    showToast(e.message,'error');
+    employees=[];
+    renderDashboard();
+  }
+}
+
+function renderDashboard(){
+  const positions = [...new Set(employees.map(e=>e.position).filter(Boolean))];
+  const depts = [...new Set(employees.map(e=>e.department).filter(Boolean))];
+  let filtered = employees.filter(e=>{
+    const q=searchQ.toLowerCase();
+    const mQ=!q||(e.name||'').toLowerCase().includes(q)||(e.email||'').toLowerCase().includes(q)||(e.position||'').toLowerCase().includes(q);
+    const mP=!filterPos||e.position===filterPos;
+    return mQ&&mP;
+  });
+  const totalPages=Math.max(1,Math.ceil(filtered.length/PER_PAGE));
+  if(page>totalPages)page=totalPages;
+  const paged=filtered.slice((page-1)*PER_PAGE,page*PER_PAGE);
+
+  render(`
+    <div>
+      <nav>
+        <div style="display:flex;align-items:center;gap:10px">
+          <div style="width:34px;height:34px;background:#534AB7;border-radius:9px;display:flex;align-items:center;justify-content:center;font-size:17px">👥</div>
+          <span style="font-weight:700;font-size:16px">EmpHR</span>
+        </div>
+        <div style="display:flex;align-items:center;gap:12px">
+          <div style="width:32px;height:32px;border-radius:50%;background:#EEEDFE;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;color:#534AB7">${initials(currentUser)}</div>
+          <span style="font-size:13px;color:#666">Hi, <b>${currentUser}</b></span>
+          <button class="btn btn-sm btn-danger" onclick="logout()">🚪 Logout</button>
+        </div>
+      </nav>
+      <div style="display:flex">
+        <aside class="sidebar">
+          <div class="nav-item active">📊 Dashboard</div>
+          <div class="nav-item" onclick="showAddModal()">➕ Add Employee</div>
+          <div style="margin-top:1.2rem;padding:0 4px">
+            <p style="font-size:11px;font-weight:600;color:#aaa;letter-spacing:0.07em;margin-bottom:10px">OVERVIEW</p>
+            <div class="stat"><div class="stat-num">${employees.length}</div><div class="stat-label">Total Employees</div></div>
+            <div class="stat" style="margin-top:8px"><div class="stat-num">${depts.length}</div><div class="stat-label">Departments</div></div>
+            <div class="stat" style="margin-top:8px"><div class="stat-num">${positions.length}</div><div class="stat-label">Positions</div></div>
+          </div>
+        </aside>
+        <main style="flex:1;padding:1.5rem;min-width:0">
+          <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:1.25rem;flex-wrap:wrap;gap:10px">
+            <div>
+              <h1 style="font-size:19px;font-weight:700">All Employees</h1>
+              <p style="font-size:13px;color:#888;margin-top:2px">${filtered.length} of ${employees.length} employees</p>
+            </div>
+            <button class="btn btn-primary" onclick="showAddModal()" style="font-weight:500">+ Add Employee</button>
+          </div>
+          <div style="display:flex;gap:10px;margin-bottom:1.1rem;flex-wrap:wrap">
+            <input style="max-width:250px" placeholder="🔍  Search name, email, position…" value="${searchQ}" oninput="searchQ=this.value;page=1;renderDashboard()">
+            <select style="max-width:180px" onchange="filterPos=this.value;page=1;renderDashboard()">
+              <option value="">All Positions</option>
+              ${positions.map(p=>`<option ${filterPos===p?'selected':''}>${p}</option>`).join('')}
+            </select>
+            ${searchQ||filterPos?`<button class="btn btn-sm" onclick="searchQ='';filterPos='';page=1;renderDashboard()" style="color:#534AB7;border-color:#534AB7">✕ Clear</button>`:''}
+          </div>
+          <div class="card" style="padding:0;overflow:hidden">
+            ${paged.length===0?`
+              <div class="empty">
+                <div class="empty-icon">${employees.length===0?'👤':'🔍'}</div>
+                <p style="font-weight:500;font-size:15px">${employees.length===0?'No employees yet':'No results found'}</p>
+                <p style="font-size:13px;margin-top:5px">${employees.length===0?'Click "+ Add Employee" to get started':'Try a different search or clear filters'}</p>
+              </div>`:
+            `<div style="overflow-x:auto"><table>
+              <thead><tr>
+                <th>Employee</th><th>Position</th><th>Department</th><th>Salary</th><th style="text-align:right">Actions</th>
+              </tr></thead>
+              <tbody>
+                ${paged.map(e=>`<tr>
+                  <td>
+                    <div style="display:flex;align-items:center;gap:10px">
+                      <div class="avatar">${initials(e.name)}</div>
+                      <div>
+                        <div style="font-weight:600">${e.name||'—'}</div>
+                        <div style="font-size:12px;color:#aaa">${e.email||''}</div>
+                      </div>
+                    </div>
+                  </td>
+                  <td>${positionBadge(e.position)}</td>
+                  <td style="color:#666">${e.department||'—'}</td>
+                  <td style="font-weight:500">${e.salary?'₹'+Number(e.salary).toLocaleString('en-IN'):'—'}</td>
+                  <td style="text-align:right;white-space:nowrap">
+                    <button class="btn btn-sm" onclick="openEdit('${e._id}')" style="margin-right:6px">✏️ Edit</button>
+                    <button class="btn btn-sm btn-danger" onclick="deleteEmp('${e._id}','${(e.name||'').replace(/'/g,'')}')">🗑️ Delete</button>
+                  </td>
+                </tr>`).join('')}
+              </tbody>
+            </table></div>`}
+          </div>
+          ${totalPages>1?`
+          <div style="display:flex;align-items:center;gap:10px;margin-top:1rem;justify-content:flex-end">
+            <button class="btn btn-sm" ${page<=1?'disabled':''} onclick="page--;renderDashboard()">← Prev</button>
+            <span style="font-size:13px;color:#888">Page ${page} of ${totalPages}</span>
+            <button class="btn btn-sm" ${page>=totalPages?'disabled':''} onclick="page++;renderDashboard()">Next →</button>
+          </div>`:''}
+        </main>
+      </div>
+    </div>
+  `);
+}
+
+/* ─── MODAL ─── */
+function showAddModal(){
+  editingId=null;
+  document.getElementById('modalTitle').textContent='Add Employee';
+  document.getElementById('saveBtn').textContent='Add Employee';
+  ['mName','mDept','mEmail','mSalary'].forEach(id=>document.getElementById(id).value='');
+  document.getElementById('mPosition').value='';
+  document.getElementById('editModal').classList.add('open');
+  setTimeout(()=>document.getElementById('mName').focus(),100);
+}
+
+function openEdit(id){
+  const e=employees.find(x=>x._id===id);
+  if(!e)return;
+  editingId=id;
+  document.getElementById('modalTitle').textContent='Edit Employee';
+  document.getElementById('saveBtn').textContent='Save Changes';
+  document.getElementById('mName').value=e.name||'';
+  document.getElementById('mPosition').value=e.position||'';
+  document.getElementById('mDept').value=e.department||'';
+  document.getElementById('mEmail').value=e.email||'';
+  document.getElementById('mSalary').value=e.salary||'';
+  document.getElementById('editModal').classList.add('open');
+}
+
+function closeModal(){ document.getElementById('editModal').classList.remove('open'); }
+
+document.getElementById('editModal').addEventListener('click',function(e){
+  if(e.target===this)closeModal();
+});
+
+async function saveEmployee(){
+  const body={
+    name:document.getElementById('mName').value.trim(),
+    position:document.getElementById('mPosition').value,
+    department:document.getElementById('mDept').value.trim(),
+    email:document.getElementById('mEmail').value.trim(),
+    salary:document.getElementById('mSalary').value
+  };
+  if(!body.name){showToast('Name is required','error');return;}
+  const btn=document.getElementById('saveBtn');
+  btn.textContent='Saving…';btn.disabled=true;
+  try{
+    if(editingId){
+      const res=await api('PUT',`/employees/${editingId}`,body);
+      const idx=employees.findIndex(e=>e._id===editingId);
+      if(idx>=0)employees[idx]=res.employee||res;
+      showToast('Employee updated ✅');
+    } else {
+      const res=await api('POST','/employees',body);
+      employees.unshift(res.employee||res);
+      showToast('Employee added ✅');
+    }
+    closeModal();
+    renderDashboard();
+  } catch(e){
+    showToast(e.message,'error');
+  }
+  btn.disabled=false;
+  btn.textContent=editingId?'Save Changes':'Add Employee';
+}
+
+async function deleteEmp(id,name){
+  if(!confirm(`Remove ${name} from the team?`))return;
+  try{
+    await api('DELETE',`/employees/${id}`);
+    employees=employees.filter(e=>e._id!==id);
+    showToast(`${name} removed`);
+    renderDashboard();
+  } catch(e){showToast(e.message,'error');}
+}
+
+function logout(){
+  token='';currentUser='';employees=[];
+  localStorage.removeItem('emp_token');
+  localStorage.removeItem('emp_user');
+  renderLogin();
+}
+
+/* ─── INIT ─── */
+if(token){loadDashboard();}else{renderLogin();}
+</script>
+</body>
+</html>
